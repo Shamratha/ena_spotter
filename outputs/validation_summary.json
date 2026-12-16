@@ -3,28 +3,28 @@
   "0 rate-per-mile lookup": 4.731,
   "1 naive GBM (+quote_signal)": 3.005,
   "2 naive GBM (no quote_signal)": 2.894,
-  "3 structural linear only": 1.861,
-  "4 hybrid, no trend": 2.877,
+  "3 structural linear only": 1.859,
+  "4 hybrid, no trend": 2.873,
   "5 hybrid, no quarter-end ramp": 3.25,
-  "6 hybrid (final)": 1.577
+  "6 hybrid (final)": 1.576
  },
  "held-out cities": {
   "0 rate-per-mile lookup": 4.687,
   "1 naive GBM (+quote_signal)": 3.16,
   "2 naive GBM (no quote_signal)": 3.126,
-  "3 structural linear only": 1.86,
-  "4 hybrid, no trend": 2.944,
+  "3 structural linear only": 1.853,
+  "4 hybrid, no trend": 2.926,
   "5 hybrid, no quarter-end ramp": 3.302,
-  "6 hybrid (final)": 1.626
+  "6 hybrid (final)": 1.621
  },
  "incl. corrupted labels": {
   "0 rate-per-mile lookup": 6.965,
   "1 naive GBM (+quote_signal)": 5.273,
   "2 naive GBM (no quote_signal)": 5.174,
-  "3 structural linear only": 4.172,
-  "4 hybrid, no trend": 5.117,
+  "3 structural linear only": 4.17,
+  "4 hybrid, no trend": 5.113,
   "5 hybrid, no quarter-end ramp": 5.589,
-  "6 hybrid (final)": 3.891
+  "6 hybrid (final)": 3.89
  },
  "seen cities": {
   "0 rate-per-mile lookup": 4.746,

@@ -17,6 +17,7 @@ LGB_PARAMS = dict(
     min_child_samples=80, subsample=0.8, subsample_freq=1, colsample_bytree=0.8,
     reg_lambda=5.0, verbose=-1, n_jobs=2, random_state=0,
 )
+GEO_COLS = ("pickup_lat", "pickup_lon", "delivery_lat", "delivery_lon")
 
 
 @dataclass
@@ -28,11 +29,15 @@ class HybridRateModel:
     lgb_params: dict = field(default_factory=lambda: dict(LGB_PARAMS))
 
     def _design(self, f):
+        f = f.copy()
+        for c, (lo, hi) in self.geo_bounds_.items():
+            f[c] = f[c].clip(lo, hi)
         return linear_design(f, self.use_trend, self.use_ramp)
 
     def fit(self, df: pd.DataFrame) -> "HybridRateModel":
         df = df[~label_outlier_mask(df)]
         f, y = base_features(df), np.log(df[TARGET])
+        self.geo_bounds_ = {c: (f[c].min(), f[c].max()) for c in GEO_COLS}
         keep = pd.Series(True, index=df.index)
         for _ in range(2):
             self.linear_ = make_pipeline(StandardScaler(), Ridge(alpha=1.0)).fit(self._design(f[keep]), y[keep])

@@ -53,8 +53,8 @@ Average error (MAPE) across the three time-based folds:
 |---|---|---|
 | Rate per mile by equipment and distance | 4.73% | 4.69% |
 | LightGBM on the raw columns | 3.01% | 3.16% |
-| Linear part only | 1.86% | 1.86% |
-| Final model | 1.58% | 1.63% |
+| Linear part only | 1.86% | 1.85% |
+| Final model | 1.58% | 1.62% |
 
 `data/december_chart_inputs.csv` doesn't include coordinates or `market_index`. I looked up the coordinates from
 the city names and used each day's average `market_index` from `validation.csv`.
