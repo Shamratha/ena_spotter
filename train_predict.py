@@ -19,7 +19,6 @@ TEMPLATE, DECEMBER = "data/validation_predictions_template.csv", "data/december_
 def main() -> None:
     train_raw, valid_raw = load(TRAIN), load(VALID)
     cities = city_table(train_raw, valid_raw)
-    # market_index is an input feature present in both files, so its daily mean is known for every date.
     daily_mi = daily_market_index(train_raw, valid_raw)
     weight_fill = train_raw["weight"].abs().median()
 
@@ -27,7 +26,6 @@ def main() -> None:
     model = HybridRateModel().fit(train)
     print(f"Trained on {model.n_train_:,} loads ({len(train) - model.n_train_:,} dropped as corrupted labels).")
 
-    # 1) validation loads, written in template order
     valid = clean(valid_raw, daily_mi, cities, weight_fill)
     preds = pd.Series(model.predict(valid).round(2), index=valid["load_id"])
     template = pd.read_csv(TEMPLATE)
@@ -36,8 +34,6 @@ def main() -> None:
     template.to_csv("validation_predictions.csv", index=False)
     print(f"Wrote validation_predictions.csv  (median ${template.predicted_rate.median():,.0f})")
 
-    # 2) fixed December lane: only date changes. Coordinates come from the city table and the
-    #    market index from that day's mean in validation.csv.
     december = pd.read_csv(DECEMBER)
     dec = clean(december.drop(columns="predicted_rate").assign(date=pd.to_datetime(december["date"])),
                 daily_mi, cities, weight_fill)

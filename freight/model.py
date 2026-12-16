@@ -33,7 +33,7 @@ class HybridRateModel:
     use_trend: bool = True
     use_ramp: bool = True
     use_gbm: bool = True
-    trim: float = 0.20  # drop training rows whose |log residual| exceeds this (corrupted labels)
+    trim: float = 0.20
     lgb_params: dict = field(default_factory=lambda: dict(LGB_PARAMS))
 
     def _design(self, f):
@@ -43,7 +43,7 @@ class HybridRateModel:
         df = df[~label_outlier_mask(df)]
         f, y = base_features(df), np.log(df[TARGET])
         keep = pd.Series(True, index=df.index)
-        for _ in range(2):  # fit -> trim on residuals -> refit
+        for _ in range(2):
             self.linear_ = make_pipeline(StandardScaler(), Ridge(alpha=1.0)).fit(self._design(f[keep]), y[keep])
             resid = y - self.linear_.predict(self._design(f))
             keep = resid.abs() < self.trim

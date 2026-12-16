@@ -23,7 +23,7 @@ from freight.data import TARGET, city_table, clean, daily_market_index, label_ou
 from freight.features import EQUIPMENT
 from freight.model import HybridRateModel
 
-FOLDS = [  # (last training month, test months)
+FOLDS = [
     (4, (5, 6)),
     (6, (7, 8)),
     (8, (9, 10)),
@@ -106,7 +106,6 @@ def main() -> None:
     rng = np.random.default_rng(42)
     rows = []
 
-    # --- A. what a shuffled K-fold would have reported for the naive model -------------------
     for name in ("1 naive GBM (+quote_signal)", "2 naive GBM (no quote_signal)"):
         pred = pd.Series(np.nan, index=df.index)
         for tr_idx, te_idx in KFold(5, shuffle=True, random_state=0).split(df):
@@ -114,7 +113,6 @@ def main() -> None:
         rows.append({"model": name, "split": "shuffled 5-fold", "subset": "all",
                      "n": int(clean_label.sum()), **metrics(df.loc[clean_label, TARGET], pred[clean_label])})
 
-    # --- B. forward-in-time folds with held-out cities -----------------------------------------
     for last_train, test_months in FOLDS:
         held = set(rng.choice(sorted(cities.index), N_HOLDOUT_CITIES, replace=False))
         touches_held = df["pickup"].isin(held) | df["delivery"].isin(held)

@@ -29,7 +29,6 @@ def finish(fig, ax, title, path):
 def main() -> None:
     tr, va = load("data/train_test.csv"), load("data/validation.csv")
 
-    # 1. quote_signal regime, measured without labels so Nov-Dec can be included
     both = pd.concat([tr, va])
     corr = both.groupby(both["date"].dt.month).apply(
         lambda d: np.corrcoef(d["quote_signal"], np.log(d["distance"]))[0, 1])
@@ -43,7 +42,6 @@ def main() -> None:
                 color=MUTED, fontsize=9, arrowprops=dict(arrowstyle="-", color=GREY))
     finish(fig, ax, "quote_signal flips sign month to month and is noise in Nov-Dec", "outputs/fig_quote_signal.png")
 
-    # 2. quarter-end ramp: residual of a model with no ramp term, by day of month
     df = clean(tr, daily_market_index(tr), city_table(tr), tr["weight"].abs().median())
     df = df[~label_outlier_mask(df)]
     m = HybridRateModel(use_ramp=False, use_gbm=False).fit(df)
@@ -62,7 +60,6 @@ def main() -> None:
     ax.set_ylabel("rate vs. start of month (%)")
     finish(fig, ax, "Rates climb about 3% through the last month of each quarter", "outputs/fig_quarter_end.png")
 
-    # 3. forward-validation comparison
     r = pd.read_csv("outputs/validation_results.csv")
     r = r[r["split"].str.startswith("train") & (r["subset"] == "all")].groupby("model")["MAPE%"].mean().sort_values()
     fig, ax = plt.subplots(figsize=(7.2, 3.4))

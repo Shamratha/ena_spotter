@@ -40,18 +40,15 @@ def clean(df: pd.DataFrame, daily_mi: pd.Series, cities: pd.DataFrame, weight_fi
     """Row-preserving cleaning, identical for train / validation / chart inputs."""
     out = df.copy()
 
-    # Coordinates: look up from the city table when the file does not carry them.
     for side in ("pickup", "delivery"):
         for c in ("lat", "lon"):
             col = f"{side}_{c}"
             looked_up = out[side].map(cities[c])
             out[col] = out[col].fillna(looked_up) if col in out else looked_up
 
-    # Weight: ~0.6% of rows have the sign flipped (|w| has the normal distribution) and ~0.6% are missing.
     out["weight_missing"] = out["weight"].isna().astype(int)
     out["weight"] = out["weight"].abs().fillna(weight_fill)
 
-    # Market index: fill gaps (or the whole column) with that day's mean.
     day_mean = out["date"].map(daily_mi)
     out["market_index"] = out["market_index"].fillna(day_mean) if "market_index" in out else day_mean
     if out["market_index"].isna().any():

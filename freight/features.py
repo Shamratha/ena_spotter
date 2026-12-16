@@ -36,7 +36,6 @@ def base_features(df: pd.DataFrame) -> pd.DataFrame:
     hav = haversine_miles(df["pickup_lat"], df["pickup_lon"], df["delivery_lat"], df["delivery_lon"])
     f["circuity"] = df["distance"] / hav.clip(lower=25)
     f["equipment"] = pd.Categorical(df["equipment"], categories=EQUIPMENT).codes
-    # Calendar terms that exist in every period, so they extrapolate.
     f["t_years"] = (df["date"] - EPOCH).dt.days / 365.0
     is_qe_month = df["date"].dt.month % 3 == 0
     f["quarter_end_ramp"] = np.where(is_qe_month, df["date"].dt.day / df["date"].dt.days_in_month, 0.0)
@@ -56,7 +55,6 @@ def linear_design(f: pd.DataFrame, use_trend: bool = True, use_ramp: bool = True
         X[f"eq_{name}"] = (f["equipment"] == i).astype(float)
     X["mi"] = f["market_index"]
     X["mi*logd"] = f["market_index"] * (f["log_distance"] - 6.8)
-    # Smooth geography (quadratic in lat/lon at both ends) - works for cities never seen in training.
     for side in ("pickup", "delivery"):
         lat = (f[f"{side}_lat"] - 36.0) / 5.0
         lon = (f[f"{side}_lon"] + 91.0) / 13.0
@@ -73,7 +71,6 @@ def linear_design(f: pd.DataFrame, use_trend: bool = True, use_ramp: bool = True
     return X
 
 
-# Stage B (gradient boosting on stage-A residuals). No trend term: trees cannot extrapolate it.
 GBM_FEATURES = [
     "distance", "weight", "weight_capped", "weight_missing", "market_index",
     "pickup_lat", "pickup_lon", "delivery_lat", "delivery_lon", "circuity",
