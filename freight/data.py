@@ -1,4 +1,3 @@
-"""Loading and cleaning. Every rule here was motivated by something seen in EDA (see README)."""
 from __future__ import annotations
 
 from pathlib import Path
@@ -15,7 +14,6 @@ def load(path: str | Path) -> pd.DataFrame:
 
 
 def city_table(*frames: pd.DataFrame) -> pd.DataFrame:
-    """City -> (lat, lon). Coordinates are constant per city, so this is a pure lookup."""
     parts = []
     for f in frames:
         if "pickup_lat" not in f:
@@ -26,18 +24,11 @@ def city_table(*frames: pd.DataFrame) -> pd.DataFrame:
 
 
 def daily_market_index(*frames: pd.DataFrame) -> pd.Series:
-    """Mean market_index per calendar day.
-
-    market_index is a day-level market signal with small per-load noise (within-day std ~0.025,
-    between-day std ~0.17), so the daily mean is the natural fill for missing values and for
-    rows that arrive without the column (the December chart inputs).
-    """
     parts = [f[["date", "market_index"]] for f in frames if "market_index" in f]
     return pd.concat(parts).groupby("date")["market_index"].mean()
 
 
 def clean(df: pd.DataFrame, daily_mi: pd.Series, cities: pd.DataFrame, weight_fill: float) -> pd.DataFrame:
-    """Row-preserving cleaning, identical for train / validation / chart inputs."""
     out = df.copy()
 
     for side in ("pickup", "delivery"):
@@ -57,10 +48,5 @@ def clean(df: pd.DataFrame, daily_mi: pd.Series, cities: pd.DataFrame, weight_fi
 
 
 def label_outlier_mask(df: pd.DataFrame) -> pd.Series:
-    """Coarse screen for corrupted labels: rate-per-mile far outside the plausible band.
-
-    ~1.35% of training labels are off by a factor of roughly 2.5-6 in either direction and are
-    unrelated to any feature. The model additionally trims on its own residuals (see model.py).
-    """
     rpm = df[TARGET] / df["distance"]
     return (rpm < 1.0) | (rpm > 5.0)

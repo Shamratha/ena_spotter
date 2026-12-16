@@ -1,4 +1,3 @@
-"""Figures used in the report. Usage: python make_report_figures.py (after run_validation.py)."""
 from __future__ import annotations
 
 import matplotlib

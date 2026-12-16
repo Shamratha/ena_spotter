@@ -1,12 +1,3 @@
-"""Hybrid model: structural log-linear regression + gradient-boosted residual correction.
-
-log(rate) = A(x) + B(x)
-
-A: ridge regression with terms that extrapolate in time (linear trend, quarter-end ramp,
-   market index) plus smooth distance / weight / geography effects.
-B: LightGBM fitted to A's residuals, using only features whose Nov-Dec values lie inside the
-   training range. It picks up non-linearities and interactions (weight steps, lane effects).
-"""
 from __future__ import annotations
 
 from dataclasses import dataclass, field
@@ -64,7 +55,6 @@ class HybridRateModel:
         return np.exp(self.predict_log(df))
 
     def linear_coefficients(self, df: pd.DataFrame) -> pd.Series:
-        """Coefficients on the original feature scale (for the report)."""
         cols = self._design(base_features(df.head(5))).columns
         scaler, ridge = self.linear_.named_steps["standardscaler"], self.linear_.named_steps["ridge"]
         return pd.Series(ridge.coef_ / scaler.scale_, index=cols)

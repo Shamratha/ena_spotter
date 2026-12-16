@@ -1,10 +1,3 @@
-"""Fit the final model on all development data and write both prediction files.
-
-Usage: python train_predict.py
-Writes:
-  validation_predictions.csv          load_id,predicted_rate for the 12,000 validation loads
-  data/december_chart_inputs.csv      same file with predicted_rate filled in
-"""
 from __future__ import annotations
 
 import pandas as pd

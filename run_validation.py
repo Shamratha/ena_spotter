@@ -1,14 +1,3 @@
-"""Model selection on data/train_test.csv.
-
-Split design (mirrors how the final scoring set differs from the development data):
-  1. Forward in time - validation loads are Nov-Dec, development loads are Jan-Oct, so every fold
-     trains on the past and tests on the next two calendar months.
-  2. Unseen cities  - 8 of the 72 validation cities (12% of loads) never appear in development
-     data, so each fold also removes 8 random cities from its training part and reports the
-     held-out-city loads separately.
-
-Usage: python run_validation.py
-"""
 from __future__ import annotations
 
 import json
@@ -42,7 +31,6 @@ def metrics(y, p) -> dict:
 
 
 class NaiveGBM:
-    """What a default tabular approach would do: raw columns into boosted trees on the raw target."""
 
     def __init__(self, use_quote: bool):
         self.use_quote = use_quote
@@ -70,7 +58,6 @@ class NaiveGBM:
 
 
 class RpmBaseline:
-    """Median rate-per-mile by equipment x distance band."""
 
     BINS = [0, 150, 300, 600, 1200, 2000, 1e9]
 

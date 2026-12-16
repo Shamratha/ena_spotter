@@ -1,11 +1,3 @@
-"""Feature construction.
-
-Deliberately excluded:
-* quote_signal - its relation to the target flips sign between months (+0.8, -0.8, 0 correlation
-  with rate-per-mile). In the Nov-Dec scoring window it is uncorrelated with distance and equipment,
-  i.e. it is in its pure-noise regime, so anything learned from it would not transfer.
-* month / day-of-year - never observed for Nov-Dec, so a tree model cannot use them out of sample.
-"""
 from __future__ import annotations
 
 import numpy as np
@@ -44,7 +36,6 @@ def base_features(df: pd.DataFrame) -> pd.DataFrame:
 
 
 def linear_design(f: pd.DataFrame, use_trend: bool = True, use_ramp: bool = True) -> pd.DataFrame:
-    """Design matrix for the structural (stage A) regression on log(rate)."""
     X = pd.DataFrame(index=f.index)
     for k in range(1, 5):
         X[f"logd^{k}"] = f["log_distance"] ** k
