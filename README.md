@@ -1,90 +1,72 @@
-# Freight Rate Prediction
+# Freight rate prediction
 
-Predicts `posted_rate` for truckload freight. Trained on `data/train_test.csv` (Jan-Oct 2025),
-scored on `data/validation.csv` (Nov-Dec 2025).
+My solution to the Spotter freight rate assessment. The model is trained on `data/train_test.csv`
+(Jan to Oct 2025) and predicts the 12,000 loads in `data/validation.csv` (Nov and Dec 2025).
 
-## Run
+## How to run
 
 ```bash
-python -m pip install -r requirements.txt
-
-python run_validation.py        # model selection: forward-in-time folds with held-out cities (~1 min)
-python train_predict.py         # fit on all development data, write both prediction files
+pip install -r requirements.txt
+python train_predict.py
 python score.py --predictions validation_predictions.csv --december-predictions data/december_chart_inputs.csv
-python make_report_figures.py   # optional: figures used in the report
 ```
 
-Python 3.10+. Results are deterministic (fixed seeds).
+`train_predict.py` trains the model on all of `train_test.csv` and writes `validation_predictions.csv`. It also
+fills in `predicted_rate` in `data/december_chart_inputs.csv`. `score.py` is the provided scorer and saves the
+December chart to `scorer_results/candidate_december.png`.
 
-Outputs
+Two other scripts are optional:
 
-| File | What |
-|---|---|
-| `validation_predictions.csv` | `load_id,predicted_rate` for the 12,000 validation loads |
-| `data/december_chart_inputs.csv` | the fixed December lane with `predicted_rate` filled in |
-| `scorer_results/candidate_december.png` | chart produced by the provided `score.py` |
-| `outputs/validation_results.csv` | every model x fold x subset metric from `run_validation.py` |
+- `python run_validation.py` reruns the model comparison I used to pick the final model. It takes about a minute
+  and saves the numbers to `outputs/validation_results.csv`.
+- `python make_report_figures.py` regenerates the figures used in the report.
 
-## What the data showed
+Tested with Python 3.10+. The seeds are fixed, so the results come out the same every run.
 
-1. **The scoring set is a different time period.** Development loads are Jan-Oct, validation loads are Nov-Dec.
-2. **`quote_signal` is a trap.** In Jan-Mar, Jun and Sep it equals rate-per-mile to within ~1%; in Apr, May, Jul and
-   Oct the relationship is inverted; in Aug it is noise. A label-free check (its correlation with distance and
-   equipment) shows Nov-Dec is in the noise regime, so the feature is dropped.
-3. **Rates ramp ~3% through the last month of each quarter** (Mar, Jun, Sep) and reset on the 1st. The ramp is larger
-   for Flatbed than Dry Van. December is a quarter-end month.
-4. **A slow upward trend** of roughly 7% per year, on top of the `market_index` effect (+0.1 index = about +1.5% rate).
-5. **8 of 72 validation cities are never seen in training** (12% of loads). City effects are smooth in latitude and
-   longitude, so geography is modelled through coordinates rather than city identity.
-6. **Data quality**
-   - ~1.35% of labels are corrupted (rate off by 2.5-6x either way, unrelated to features): removed from training.
-   - ~0.6% of weights have a flipped sign: absolute value. ~0.6% missing: median, plus a flag.
-   - Weights are capped at 47,500 lb (2.5% of rows) and those loads price lower: flag.
-   - ~0.8% of `market_index` missing: filled with that day's mean (it is a day-level signal).
+The report is in `report/Freight_Rate_Report.docx`.
 
-## Model
+## Approach
 
-`log(rate) = A + B` (`freight/model.py`)
+The validation loads come from later months than the training data, and 8 of the cities in them never appear in
+training. So I validated by training on earlier months and testing on the next two, and held out 8 random cities
+from training in each fold. A normal shuffled split made a basic model look twice as accurate as it really was.
 
-- **A - ridge regression** with terms that extrapolate in time: linear trend, quarter-end ramp (x equipment),
-  market index, plus a log-distance polynomial, weight, equipment and quadratic lat/lon at both ends.
-- **B - LightGBM on A's residuals**, using only features whose Nov-Dec values fall inside the training range
-  (no trend, no month). It adds non-linear weight steps, lane interactions and regional detail.
+Things I found in the data:
 
-Trees alone cannot extrapolate a trend or a calendar month they have never seen; a linear model alone misses the
-interactions. The split gives each part the job it is suited to.
+- `quote_signal` matches rate per mile in some months, is reversed in others, and is just noise in August. In Nov
+  and Dec it has no relationship with distance or equipment, so I left it out.
+- Rates climb by about 3% through March, June and September and drop back at the start of the next month.
+  December is also the last month of a quarter, so the model carries this forward.
+- There is a slow upward trend over the year, and rates go up with `market_index`.
+- About 1.4% of the training rates are clearly wrong (off by 2.5 to 6 times), so I removed them from training.
+  Negative weights were made positive, missing weights were filled with the median, and missing `market_index`
+  values were filled with that day's average.
 
-## Validation
+The model predicts log(rate) in two parts. A linear regression handles the trend, the quarter-end increase,
+`market_index`, distance, weight, equipment and location (latitude and longitude, which also works for the new
+cities). Then LightGBM is trained on what the linear model gets wrong. Tree models on their own can't continue a
+trend into months they haven't seen, which is why the linear part comes first.
 
-Three expanding-window folds, each tested on the next two months, with 8 random cities removed from the training
-part of each fold. Mean MAPE on clean labels:
+Average error (MAPE) across the three time-based folds:
 
-| Model | All | Held-out cities |
+| Model | All loads | Unseen cities |
 |---|---|---|
-| Rate-per-mile lookup | 4.73% | 4.69% |
-| Naive GBM incl. `quote_signal` | 3.01% | 3.16% |
-| Naive GBM without `quote_signal` | 2.89% | 3.13% |
-| Structural linear only | 1.86% | 1.86% |
-| Hybrid without trend | 2.88% | 2.94% |
-| Hybrid without quarter-end ramp | 3.25% | 3.30% |
-| **Hybrid (final)** | **1.58%** | **1.63%** |
+| Rate per mile by equipment and distance | 4.73% | 4.69% |
+| LightGBM on the raw columns | 3.01% | 3.16% |
+| Linear part only | 1.86% | 1.86% |
+| Final model | 1.58% | 1.63% |
 
-A shuffled 5-fold on the naive GBM reports 1.39%, less than half its real forward error of 3.01% - which is why
-the split is by time.
+`data/december_chart_inputs.csv` doesn't include coordinates or `market_index`. I looked up the coordinates from
+the city names and used each day's average `market_index` from `validation.csv`.
 
-## December chart inputs
-
-`data/december_chart_inputs.csv` has no coordinates or `market_index`. Coordinates come from the city lookup;
-`market_index` is that date's mean in `validation.csv` (an input feature, not a label).
-
-## Layout
+## Files
 
 ```
-freight/data.py        loading, cleaning, label-outlier screen
-freight/features.py    feature construction, linear design matrix
-freight/model.py       HybridRateModel
-run_validation.py      fold design and model comparison
-train_predict.py       final fit and prediction files
+freight/data.py        loading and cleaning
+freight/features.py    features
+freight/model.py       the model
+train_predict.py       trains the final model and writes the predictions
+run_validation.py      model comparison
 make_report_figures.py report figures
-score.py               provided scorer (unchanged)
+score.py               provided scorer
 ```
